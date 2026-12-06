@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Midnight Verdict</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,700;1,500&family=Special+Elite&family=Lora:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: grave, hushed, gaslit — a murder on a storm-cut moor, 1924.
+   IDEA: a detective's case file: brass clock, typed notes, a sealed verdict.
+   PICTURE: the manor on its hill under rain and lightning; inside, the case file itself is the game.
+   COLOUR and TYPE: soot black, parchment, brass, dried-blood red; Cormorant Garamond + Special Elite + Lora.
+   LAYOUT: title scene, then a single-column case file with a sticky clock and four tabs. */
+:root{color-scheme:dark;--bg:#0c0a09;--card:#171311;--line:#2f2620;--ink:#e9dfcb;--mute:#a89a83;--brass:#c39a5c;--blood:#9b2424}
+:root[data-theme=light]{color-scheme:dark}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Lora,Georgia,serif;overflow-x:clip}
+h1,h2,h3{font-family:"Cormorant Garamond",Georgia,serif;font-weight:700;line-height:1.05;text-wrap:balance;margin:0}
+button{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#rain{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0;opacity:.55}
+#flash{position:fixed;inset:0;background:#dfe6ff;opacity:0;pointer-events:none;z-index:1}
+.wrap{position:relative;z-index:2;max-width:760px;margin:0 auto;padding:0 16px 96px}
+.hero{min-height:92vh;display:grid;align-content:center;justify-items:center;text-align:center;gap:18px;padding:32px 0}
+.hero svg{width:min(560px,100%);height:auto}
+.hero h1{font-size:clamp(44px,9vw,76px);letter-spacing:.02em;color:var(--ink)}
+.hero .case{font-family:"Special Elite",monospace;color:var(--brass);font-size:15px}
+.hero p{max-width:46ch;color:var(--mute);margin:0}
+.btn{min-height:48px;padding:0 22px;border-radius:4px;border:1px solid var(--brass);background:transparent;color:var(--ink);cursor:pointer;font-family:"Special Elite",monospace;font-size:15px}
+.btn.solid{background:var(--blood);border-color:var(--blood)}
+.btn:hover{background:#ffffff10}.btn.solid:hover{background:#b02b2b}
+.btn:focus-visible,.chip:focus-visible,.item:focus-visible,.sus:focus-visible,.qa:focus-visible,.tab:focus-visible,.opt:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
+</style>
+<canvas id="rain"></canvas><div id="flash"></div>
+<div class="wrap">
+
+<section class="hero" id="title">
+<svg viewBox="0 0 560 300" aria-hidden="true">
+<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b1d2b"/><stop offset="1" stop-color="#0c0a09"/></linearGradient>
+<radialGradient id="win" r=".6"><stop offset="0" stop-color="#ffd27a"/><stop offset="1" stop-color="#ffd27a" stop-opacity="0"/></radialGradient></defs>
+<rect width="560" height="300" fill="url(#sky)"/>
+<circle cx="440" cy="62" r="26" fill="#cfcbbf" opacity=".18"/>
+<path d="M0 250 Q140 200 280 214 T560 236 V300 H0Z" fill="#0f0d0b"/>
+<g fill="#050404">
+<rect x="170" y="128" width="220" height="100"/><path d="M160 130 L280 76 L400 130Z"/>
+<rect x="196" y="92" width="18" height="44"/><rect x="346" y="96" width="16" height="40"/>
+<rect x="130" y="150" width="50" height="78"/><path d="M124 152 L155 126 L186 152Z"/>
+<rect x="380" y="146" width="56" height="82"/><path d="M374 148 L408 120 L442 148Z"/>
+<path d="M60 236 l6-40 6 40z M80 238 l8-56 8 56z M470 240 l7-46 7 46z M494 242 l9-60 9 60z"/>
+</g>
+<g fill="#26201a"><rect x="200" y="160" width="14" height="20"/><rect x="232" y="160" width="14" height="20"/><rect x="314" y="160" width="14" height="20"/><rect x="346" y="160" width="14" height="20"/><rect x="146" y="176" width="12" height="18"/><rect x="398" y="172" width="12" height="18"/></g>
+<rect x="264" y="160" width="14" height="20" fill="#ffd27a"/><circle cx="271" cy="170" r="30" fill="url(#win)" opacity=".5"/>
+<path id="bolt" d="M120 0 L108 46 L122 46 L100 104" stroke="#dfe6ff" stroke-width="3" fill="none" opacity="0"/>
+</svg>
+<div class="case">CASE FILE No. 1 — RAVENMOOR HOUSE, 1924</div>
+<h1>Midnight Verdict</h1>
+<p>A lord lies dead in his study. The doctor calls it heart failure. The storm has cut the roads, and the police cannot arrive before three in the morning. You have until then.</p>
+<div class="row"><button class="btn solid" id="bNew">Open the case</button><button class="btn" id="bCont" hidden>Continue</button></div>
+</section>
+
+<style>
+.brief{display:none;padding:48px 0;max-width:62ch;margin:0 auto}
+.brief h2{font-size:clamp(32px,6vw,46px);margin-bottom:18px}
+.brief p{margin:0 0 14px}
+.typed{font-family:"Special Elite",monospace;font-size:15px;color:var(--brass)}
+</style>
+<section class="brief" id="brief">
+<div class="typed">Tuesday 3 November 1924 · 00:00 · North Yorkshire</div>
+<h2>Death at Ravenmoor</h2>
+<p>At twenty minutes to midnight, Lady Margaret Ashcroft found her husband, <b>Lord Edmund Ashcroft</b>, dead at his desk. He was sixty-eight, with a weak heart.</p>
+<p><b>Dr. Henry Vale</b>, the family physician and a guest tonight, has already pronounced it heart failure. Something about the scene troubles you.</p>
+<p>Five people were in the house: the widow, the son, the doctor, a young maid and the old butler. No one has left — no one can. The storm has seen to that.</p>
+<p>Every room you search and every question you ask costs time. <b>At 3:00 the constables arrive from Whitby, and you must name the killer, the method and the motive.</b></p>
+<div class="row" style="justify-content:flex-start;margin-top:24px"><button class="btn solid" id="bStart">Begin the investigation</button></div>
+</section>
+
+<style>
+.game{display:none}
+.bar{position:sticky;top:0;z-index:5;background:linear-gradient(var(--bg) 70%,#0c0a0900);padding:14px 0 18px;display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:center}
+.clock{font-family:"Special Elite",monospace;font-size:26px;color:var(--brass)}
+.meter{height:6px;background:#2a221c;border-radius:3px;overflow:hidden}.meter i{display:block;height:100%;background:linear-gradient(90deg,var(--brass),var(--blood))}
+.left{font-family:"Special Elite",monospace;font-size:13px;color:var(--mute);text-align:right}
+.snd{border:1px solid var(--line);background:none;border-radius:4px;min-height:36px;padding:0 10px;cursor:pointer;color:var(--mute);font-size:13px}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;display:grid;grid-template-columns:repeat(4,1fr);background:#0f0c0bf2;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+.tab{min-height:60px;border:0;background:none;cursor:pointer;font-family:"Special Elite",monospace;font-size:13px;color:var(--mute);position:relative}
+.tab.on{color:var(--ink);box-shadow:inset 0 3px 0 var(--blood)}
+.tab .dot{position:absolute;top:10px;right:calc(50% - 34px);width:8px;height:8px;border-radius:50%;background:var(--blood)}
+.read{background:linear-gradient(170deg,#efe4cc,#d9c8a6);color:#2a1f16;border-radius:2px;padding:22px 22px 18px;margin:0 0 22px;display:none;box-shadow:0 12px 30px #000c,inset 0 0 40px #8a6a3a33;transform:rotate(-.4deg);position:relative}
+.read::before{content:"";position:absolute;top:-8px;left:50%;width:70px;height:18px;margin-left:-35px;background:#c9b48a99;transform:rotate(2deg)}
+.read h3{font-size:25px;margin-bottom:8px;color:#1d140e}.read p{margin:0;font-family:"Special Elite",monospace;font-size:15px;line-height:1.6}
+.read .new{margin-top:14px;font-size:14px;color:#8b1f1f;border-top:1px dashed #8a6a3a88;padding-top:10px}
+.pane h2{font-size:32px;margin:6px 0 12px}
+.sub{color:var(--mute);margin:0 0 18px}
+</style>
+<section class="game" id="game">
+<div class="bar"><div class="clock" id="clock">00:00</div><div class="meter" aria-hidden="true"><i id="meter"></i></div><div class="left" id="left">Police in 3h 00m</div></div>
+<div class="read" id="read" aria-live="polite"></div>
+
+<style>
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin-bottom:14px}
+.chip{flex:none;min-height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-family:"Special Elite",monospace;font-size:14px;color:var(--mute)}
+.chip.on{border-color:var(--brass);color:var(--ink)}
+.items{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
+.item{text-align:left;min-height:84px;padding:14px 16px;border-radius:4px;border:1px solid var(--line);background:var(--card);cursor:pointer;display:grid;gap:4px}
+.item b{font-family:"Cormorant Garamond",serif;font-size:21px}
+.item span{font-size:13px;color:var(--mute);font-family:"Special Elite",monospace}
+.item.seen{opacity:.62}.item.seen span{color:var(--brass)}
+.scene{margin:0 0 14px}.scene svg{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:4px;box-shadow:0 14px 34px #000a}
+.hs{cursor:pointer;outline:none}.hs .ring{transform-box:fill-box;transform-origin:center;animation:pulse 2.2s ease-in-out infinite}.hs.seen .ring{animation:none}.hs:focus-visible .ring{stroke:#fff;stroke-width:2.4}
+@keyframes pulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.45);opacity:.35}}
+</style>
+<div class="pane" id="pRooms">
+<div class="chips" id="chips"></div>
+<div class="scene" id="scene"></div>
+<h2 id="roomName">The Study</h2><p class="sub" id="roomDesc"></p>
+<div class="items" id="items"></div>
+</div>
+
+<style>
+.sgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px}
+.sus{border:1px solid var(--line);background:var(--card);border-radius:4px;padding:12px;cursor:pointer;text-align:center;position:relative}
+.sus svg{width:100%;height:auto;display:block;border-radius:2px}
+.sus b{display:block;font-family:"Cormorant Garamond",serif;font-size:19px;margin-top:8px;line-height:1.1}
+.sus span{font-size:12px;color:var(--mute);font-family:"Special Elite",monospace}
+.sus .dot{position:absolute;top:10px;right:10px;width:9px;height:9px;border-radius:50%;background:var(--blood)}
+.talk{display:none}
+.talk .who{display:grid;grid-template-columns:110px 1fr;gap:16px;align-items:center;margin-bottom:16px}
+.talk .who svg{width:110px;height:auto;border:1px solid var(--line);border-radius:3px}
+.talk .who p{margin:4px 0 0;color:var(--mute);font-size:15px}
+.qa{display:block;width:100%;text-align:left;min-height:52px;padding:12px 16px;margin-bottom:10px;border-radius:4px;border:1px solid var(--line);background:var(--card);cursor:pointer}
+.qa.asked{color:var(--mute)}.qa.fresh{border-color:var(--brass)}
+.qa small{display:block;font-family:"Special Elite",monospace;color:var(--brass);font-size:12px}
+.back{background:none;border:0;color:var(--brass);cursor:pointer;font-family:"Special Elite",monospace;min-height:44px;padding:0}
+</style>
+<div class="pane" id="pSus" hidden>
+<div id="sList"><h2>The household</h2><p class="sub">Choose someone to question. New questions appear as you find evidence.</p><div class="sgrid" id="sgrid"></div></div>
+<div class="talk" id="talk"></div>
+</div>
+
+<style>
+.note{border-bottom:1px dashed var(--line);padding:12px 0}
+.note b{font-family:"Special Elite",monospace;font-weight:400;color:var(--brass);font-size:15px}
+.note p{margin:4px 0 0;font-size:15px}
+.empty{color:var(--mute);font-style:italic}
+.nb h3{font-size:26px;margin:22px 0 4px}
+</style>
+<div class="pane nb" id="pNotes" hidden>
+<h2>Notebook</h2><p class="sub">Everything you have found and heard, in order.</p>
+<h3>Evidence</h3><div id="evList"></div>
+<h3>Statements</h3><div id="tsList"></div>
+</div>
+
+<style>
+.acc fieldset{border:0;padding:0;margin:0 0 22px}
+.acc legend{font-family:"Cormorant Garamond",serif;font-weight:700;font-size:24px;margin-bottom:10px}
+.opts{display:grid;gap:8px}
+.opt{display:flex;gap:12px;align-items:center;min-height:50px;padding:10px 14px;border:1px solid var(--line);border-radius:4px;background:var(--card);cursor:pointer}
+.opt input{accent-color:#9b2424;width:20px;height:20px;flex:none}
+.opt:has(input:checked){border-color:var(--blood)}
+.warn{font-family:"Special Elite",monospace;color:#e07a6a;font-size:14px;min-height:20px}
+</style>
+<div class="pane acc" id="pAcc" hidden>
+<h2>Name the killer</h2><p class="sub" id="accSub">You may accuse at any time. You only get one chance.</p>
+<form id="accForm">
+<fieldset><legend>Who killed Lord Ashcroft?</legend><div class="opts" id="oWho"></div></fieldset>
+<fieldset><legend>How?</legend><div class="opts" id="oHow"></div></fieldset>
+<fieldset><legend>Why?</legend><div class="opts" id="oWhy"></div></fieldset>
+<p class="warn" id="accWarn"></p>
+<button class="btn solid" type="submit">Deliver the verdict</button>
+</form>
+</div>
+
+<nav class="tabs" aria-label="Case file">
+<button class="tab on" data-p="pRooms">Rooms</button>
+<button class="tab" data-p="pSus">Suspects</button>
+<button class="tab" data-p="pNotes">Notebook</button>
+<button class="tab" data-p="pAcc">Accuse</button>
+</nav>
+</section>
+
+<style>
+.end{display:none;padding:56px 0;max-width:62ch;margin:0 auto}
+.end h2{font-size:clamp(36px,7vw,56px);margin:8px 0 18px}
+.end p{margin:0 0 14px}
+.stamp{display:inline-block;font-family:"Special Elite",monospace;border:2px solid currentColor;padding:4px 12px;transform:rotate(-3deg);font-size:15px}
+.rank{font-family:"Special Elite",monospace;color:var(--brass);margin:20px 0}
+</style>
+<section class="end" id="end"></section>
+</div>
+
+<script>
+{
+/* ---------------- the case ---------------- */
+const ROOMS=[
+{id:'study',name:'The Study',desc:'Where the body was found. A lamp still burns. Rain hammers the tall window.',items:[
+ {id:'body',name:'Lord Ashcroft',text:'He is slumped over the desk, reading glasses in his fist. No wounds, no marks at the throat. In the wastepaper basket, he has been sick — recently.',ev:['vomit','Sick before death','Lord Ashcroft vomited shortly before he died. Odd for a simple heart attack.']},
+ {id:'glass',name:'Brandy glass',text:'Half a glass of brandy from the decanter on the tray. It smells of brandy and nothing else. Poison would be the obvious answer — perhaps too obvious.',ev:['brandy','Half-drunk brandy','His nightly brandy, half finished. Was it poisoned?']},
+ {id:'pills',name:'Silver pill box',text:'Engraved: "Digitalis — one capsule nightly." Three capsules remain. Two are pale cream. The third is a shade darker, and heavier in the palm.',ev:['capsule','The odd capsule','One capsule in his heart-pill box is darker and heavier than the others.']},
+ {id:'label',name:'Chemist\'s label',text:'Folded beneath the box: "Refilled by Dr. H. Vale — 3 Nov." That is today.',ev:['refill','Refilled today','Dr. Vale refilled the pill box himself, today.']},
+ {id:'hearth',name:'Fireplace',text:'Among the ashes, one scrap survived the flames, in Lord Ashcroft\'s hand: "...my duty to report to the Medical Council the matter of Dr. V— and the forged prescrip—"',ev:['letter','Charred letter','Lord Ashcroft was writing to the Medical Council about "Dr. V—" and forged prescriptions.']},
+ {id:'diary',name:'Diary',text:'Open on the blotter. The last entry, shaky: "11 o\'clock. Took my capsule. The lamp wears a yellow halo tonight, and my stomach turns. Old age, Vale would say."',ev:['diary','Last diary entry','At 11:00 he took his capsule — then saw yellow halos and felt sick.']},
+ {id:'drawer',name:'Desk drawer',text:'A draft to his solicitor, unsent: "Proceed with the divorce. Margaret is to receive the least the law allows."',ev:['divorce','Divorce draft','Lord Ashcroft meant to divorce Lady Margaret, leaving her little.']}
+]},
+{id:'library',name:'The Library',desc:'Cold and silent. Rows of leather spines. A single chair by the hearth.',items:[
+ {id:'book',name:'Book left on a chair',text:'A pharmacology text, open at DIGITALIS: "Overdose: nausea and vomiting, a slowed heart, and characteristic yellow halos in the vision. Easily mistaken for natural heart failure." The margins carry the initials H.V.',ev:['textbook','Pharmacology book','Digitalis overdose: vomiting and yellow halos, easily mistaken for heart failure. Initialled H.V.']},
+ {id:'libfire',name:'Library hearth',text:'The fire was laid but never lit. The armchair cushion is smooth and cold. Nobody sat here tonight.',ev:['unlit','Nobody in the library','The library fire was never lit and the chair was never used.']}
+]},
+{id:'drawing',name:'The Drawing Room',desc:'Velvet, cold tea, a grand piano. The curtains are drawn against the storm.',items:[
+ {id:'piano',name:'Piano',text:'Chopin\'s Nocturnes on the stand. The candles beside it have burned down to stubs — someone played for a long time.',ev:['piano','Burnt-down candles','Someone played the piano for a long time tonight.']},
+ {id:'will',name:'Writing desk',text:'A new will, dated today and unsigned. Julian is cut off with £100. "To Clara Finch, whom I should have acknowledged long ago, I leave the cottage at Hawsker and five thousand pounds."',ev:['will','Unsigned new will','Julian disinherited; Clara Finch to receive a cottage and £5,000 — but only once it was signed.']}
+]},
+{id:'guest',name:'The Guest Wing',desc:'A long corridor of closed doors. One of them is the doctor\'s, one the son\'s.',items:[
+ {id:'bag',name:'Dr. Vale\'s medical bag',text:'Stethoscope, bandages, an empty box of gelatin capsules — and a bottle of digitalis tincture, almost empty. A doctor staying one night would carry a few drops, not a bottle.',ev:['bag','The doctor\'s bag','Empty capsule box and a nearly empty bottle of digitalis in Dr. Vale\'s bag.']},
+ {id:'coat',name:'Dr. Vale\'s coat',text:'In the inside pocket, a letter: "Following a complaint, the Council will open an inquiry on 10 November into prescriptions signed in your name."',ev:['council','Medical Council letter','An inquiry into prescriptions signed by Dr. Vale opens on 10 November.']},
+ {id:'jroom',name:'Julian\'s room',text:'It reeks of whisky. An empty bottle on the rug, and a stack of letters from a London bookmaker: £2,000, due by Friday, "or else".',ev:['debts','Gambling debts','Julian owes a London bookmaker £2,000 by Friday.']}
+]},
+{id:'servants',name:'The Servants\' Hall',desc:'Below stairs: a scrubbed table, a ticking clock, the smell of coal and soap.',items:[
+ {id:'locket',name:'Silver locket',text:'Left by the sink. Inside, a photograph of Lord Ashcroft as a young man, and a curl of dark hair.',ev:['locket','Clara\'s locket','A locket holding a photograph of the young Lord Ashcroft.']},
+ {id:'tray',name:'Butler\'s tray',text:'A second brandy glass, rinsed, but it still smells of brandy. The decanter from the study was brought down here at a quarter past eleven.',ev:['glass2','A second glass','Someone drank brandy from the study decanter, down here, tonight.']}
+]}
+];
+
+const SUS=[
+{id:'margaret',name:'Lady Margaret Ashcroft',role:'The widow',bio:'Fifty-two. Composed, pale, her rings turned inward.',look:'hat',q:[
+ {id:'m1',q:'Tell me about this evening.',a:'"We dined at eight. Edmund went up to his study at half past nine. I played in the drawing room until a quarter past eleven, perhaps. At twenty to twelve I took him his cocoa, and found him."',t:['m_alibi','Margaret: played piano until about 11:15; found the body at 11:40.']},
+ {id:'m2',q:'How was your husband\'s health?',a:'"His heart was weak. Dr. Vale saw him constantly. He took one capsule every night at eleven. He was religious about it."',t:['m_pill','Margaret: he took one capsule every night at 11.']},
+ {id:'m3',req:['divorce'],q:'Did you know he meant to divorce you?',a:'She stiffens. "I have known for a month. Divorce would have shamed me, Inspector. Murder would hang me. I am not a fool."'},
+ {id:'m4',req:['will'],q:'Did you know about Clara Finch?',a:'"That the girl is his? Everyone below stairs whispered it. He meant to make amends at last. I did not care for it. I care less for the gallows."'},
+ {id:'m5',req:['refill'],q:'Who looks after his pills?',a:'"Henry — Dr. Vale. He brought a fresh supply this afternoon and filled the box himself. He always insisted on it."',t:['m_vale','Margaret: only Dr. Vale ever filled the pill box.']}
+]},
+{id:'vale',name:'Dr. Henry Vale',role:'The family physician',bio:'Fifty. Neat moustache, steady voice, unsteady hands.',look:'glasses',q:[
+ {id:'v1',q:'Tell me about this evening.',a:'"I examined Edmund briefly after dinner. Pulse poor, as ever. From a quarter to eleven I read in the library, until I heard Lady Margaret scream."',t:['v_alibi','Vale: claims he read in the library from 10:45 until the scream.']},
+ {id:'v2',q:'What killed him?',a:'"Heart failure. I have warned him for years. A tragedy, Inspector, but no mystery."'},
+ {id:'v3',req:['vomit'],q:'He was sick before he died. Is that usual?',a:'"Distress can upset the stomach. It means nothing at all."'},
+ {id:'v4',req:['unlit'],q:'The library fire was never lit. Where were you really?',a:'A pause. "I... walked. The corridors. I could not settle. Is walking a crime now?"',t:['v_lie','Vale: changed his story — says he "walked the corridors".']},
+ {id:'v5',req:['capsule','refill'],q:'You refilled his pills today. One capsule is different.',a:'"Capsules vary. The chemist\'s work is hardly perfect. I resent the implication."'},
+ {id:'v6',req:['bag'],q:'Why carry a whole bottle of digitalis?',a:'"I am a doctor. I carry what my patients need. Edmund needed digitalis."'},
+ {id:'v7',req:['letter'],q:'Edmund was about to report you to the Medical Council.',a:'His hand trembles. "Edmund misunderstood a clerical matter. A few prescriptions. It would have been cleared up. One does not kill a friend over paperwork."',t:['v_motive','Vale: admits Edmund knew about "a few prescriptions".']}
+]},
+{id:'julian',name:'Julian Ashcroft',role:'The son',bio:'Thirty. Expensive suit, cheap excuses, red-rimmed eyes.',look:'slick',q:[
+ {id:'j1',q:'Tell me about this evening.',a:'"Father and I had words at ten. Then I drank. I don\'t remember much after that. Reed put me to bed, I think."'},
+ {id:'j2',req:['debts'],q:'You owe a bookmaker two thousand pounds.',a:'"So I\'m a gambler. Father was my only hope of paying. Why would I kill the man before he paid?"'},
+ {id:'j3',req:['will'],q:'He was cutting you out of his will.',a:'"He threatened it every month. He never went through with it." He reads the page. "Unsigned. Then — no. I didn\'t know he\'d drawn it up. I swear it."'}
+]},
+{id:'clara',name:'Clara Finch',role:'The maid',bio:'Twenty-four. Quick, frightened, watching the door.',look:'cap',q:[
+ {id:'c1',q:'Tell me about this evening.',a:'"I laid the library fire at half past ten for the doctor, sir. At ten to eleven I took him tea — but he wasn\'t there, and the fire was still unlit. Then, about five past eleven, I saw him come up the back stairs from the study corridor."',t:['c_saw','Clara: Vale was not in the library at 10:50; she saw him leave the study corridor at 11:05.']},
+ {id:'c2',q:'What was the argument at ten about?',a:'"Master Julian shouted that he\'d be ruined. His lordship said he\'d made his choice. Master Julian took a bottle and went upstairs."'},
+ {id:'c3',req:['locket'],q:'Is this locket yours?',a:'She goes white. "He was my father, sir. My mother was in service here. He promised to put it right, in the new will. Now he never will."'},
+ {id:'c4',req:['will'],q:'You stood to inherit a fortune.',a:'"Only if he signed it, sir. And he hadn\'t, had he? His death took it all from me."'}
+]},
+{id:'reed',name:'Thomas Reed',role:'The butler',bio:'Sixty-one. Forty years in service. Polished shoes, rigid back.',look:'bow',q:[
+ {id:'r1',q:'Tell me about this evening.',a:'"At twenty to eleven I helped Master Julian to bed, sir — dead to the world, snoring. At eleven precisely I served his lordship\'s brandy. He was taking his capsule as I came in."',t:['r_julian','Reed: put Julian to bed, snoring, at 10:40.']},
+ {id:'r2',q:'Did anyone visit the study tonight?',a:'"Only Dr. Vale, sir, after dinner — half past nine. He asked to be left alone with his lordship\'s pill box. He was some minutes about it."',t:['r_vale','Reed: Vale was alone with the pill box at 9:30.']},
+ {id:'r3',req:['glass2'],q:'Someone drank brandy in the servants\' hall.',a:'He colours. "That was I, sir. From the same decanter, at twenty past eleven. A failing of mine. I am quite well, as you see."',t:['r_brandy','Reed: drank from the same decanter at 11:20 and is unharmed — the brandy was not poisoned.']}
+]}
+];
+const WHO=SUS.map(s=>[s.id,s.name]);
+const HOW=[['brandy','Poison in his brandy'],['capsule','A poisoned heart capsule'],['smother','Smothered at his desk'],['natural','Natural heart failure — no murder']];
+const WHY=[['divorce','To escape a ruinous divorce'],['will','To stop being disinherited'],['council','To silence a report to the Medical Council'],['legacy','To claim a promised legacy'],['none','No motive — no crime']];
+const KEY=['capsule','refill','letter','diary','textbook','bag','council','unlit','c_saw','r_vale','r_brandy','vomit'];
+const LIMIT=180,COST=5;
+
+/* ---------------- state ---------------- */
+const EV={},TS={};
+ROOMS.forEach(r=>r.items.forEach(i=>{if(i.ev)EV[i.ev[0]]={n:i.ev[1],d:i.ev[2]};}));
+SUS.forEach(s=>s.q.forEach(q=>{if(q.t)TS[q.t[0]]={n:s.name.split(' ').pop(),d:q.t[1]};}));
+const blank=()=>({t:0,seen:{},asked:{},found:[],room:'study',over:false,result:null});
+let S=blank();
+const save=()=>{try{localStorage.setItem('mvCase1',JSON.stringify(S));}catch(e){}};
+try{const s=JSON.parse(localStorage.getItem('mvCase1')||'null');if(s&&s.found){S=Object.assign(blank(),s);document.getElementById('bCont').hidden=false;}}catch(e){}
+const has=id=>S.found.includes(id);
+const ok=q=>!q.req||q.req.every(has);
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+/* ---------------- art: portraits ---------------- */
+const PDEF='<defs><radialGradient id="pbg" cx=".3" cy=".25" r=".95"><stop offset="0" stop-color="#4d3826"/><stop offset="1" stop-color="#110c09"/></radialGradient><linearGradient id="sk" x1="0" x2="1"><stop offset="0" stop-color="#ecc9a6"/><stop offset=".65" stop-color="#c79a77"/><stop offset="1" stop-color="#8a634a"/></linearGradient><linearGradient id="skp" x1="0" x2="1"><stop offset="0" stop-color="#f1d9c4"/><stop offset=".65" stop-color="#d2ae94"/><stop offset="1" stop-color="#94735e"/></linearGradient><linearGradient id="cloth" x1="0" x2="1"><stop offset="0" stop-color="#2a2320"/><stop offset="1" stop-color="#070605"/></linearGradient></defs>';
+function eyes(y,iris,tired){return '<ellipse cx="52" cy="'+y+'" rx="3.2" ry="1.9" fill="#efe3d2"/><ellipse cx="68" cy="'+y+'" rx="3.2" ry="1.9" fill="#efe3d2"/><circle cx="52.6" cy="'+y+'" r="1.6" fill="'+iris+'"/><circle cx="68.6" cy="'+y+'" r="1.6" fill="'+iris+'"/><circle cx="53" cy="'+(y-.6)+'" r=".5" fill="#fff"/><circle cx="69" cy="'+(y-.6)+'" r=".5" fill="#fff"/>'+(tired?'<path d="M48 '+(y+3)+' q4 2 8 0 M64 '+(y+3)+' q4 2 8 0" stroke="#6b4a3a" stroke-width="1" fill="none" opacity=".7"/>':'');}
+function face(skin,o){o=o||{};const y=o.y||68;
+  return '<path d="M52 86 h16 v20 h-16z" fill="#a37b5f"/><path d="M52 98 q8 5 16 0 v8 h-16z" fill="#7d5a45"/>'+
+  '<ellipse cx="40" cy="'+(y+3)+'" rx="3.5" ry="6" fill="#bf9373"/><ellipse cx="80" cy="'+(y+3)+'" rx="3.5" ry="6" fill="#8a654c"/>'+
+  '<path d="M40 '+(y-6)+' Q40 '+(y-30)+' 60 '+(y-30)+' Q80 '+(y-30)+' 80 '+(y-6)+' Q80 '+(y+18)+' 60 '+(y+26)+' Q40 '+(y+18)+' 40 '+(y-6)+'Z" fill="url(#'+skin+')"/>'+
+  '<path d="M66 '+(y+2)+' Q76 '+(y+8)+' 72 '+(y+20)+' Q66 '+(y+25)+' 60 '+(y+26)+' Q70 '+(y+18)+' 66 '+(y+2)+'Z" fill="#000" opacity=".12"/>'+
+  eyes(y,o.iris||'#2a1a10',o.tired)+
+  '<path d="M47 '+(y-6)+' q5 '+(o.stern?'1':'-3')+' 10 '+(o.stern?'2':'0')+' M63 '+(y-4+(o.stern?0:-2))+' q5 '+(o.stern?'-2':'-3')+' 10 '+(o.stern?'-1':'2')+'" stroke="'+(o.brow||'#3b2618')+'" stroke-width="'+(o.bw||1.8)+'" fill="none" stroke-linecap="round"/>'+
+  '<path d="M60 '+(y+1)+' q-3 9 -1 12 q3 1 5 -1" stroke="#7a5640" stroke-width="1.3" fill="none"/>'+
+  '<path d="M53 '+(y+17)+' q7 '+(o.smile||1.5)+' 14 0" stroke="'+(o.lip||'#7a3f34')+'" stroke-width="'+(o.lw||1.6)+'" fill="none" stroke-linecap="round"/>';}
+const PORTRAIT={
+ hat:'<path d="M12 150 Q18 110 60 105 Q102 110 108 150Z" fill="url(#cloth)"/><path d="M44 108 L60 124 L76 108" stroke="#2b2426" stroke-width="2" fill="none"/>'+
+   '<path d="M36 70 Q34 92 44 96 L44 64Z M84 70 Q86 92 76 96 L76 64Z" fill="#1c1310"/>'+face('skp',{lip:'#8e2a2f',lw:2,brow:'#2a1a12',bw:1.3,smile:-.5})+
+   '<path d="M33 60 Q34 30 60 28 Q86 30 87 60 Q90 64 84 64 L36 64 Q30 64 33 60Z" fill="#161112"/><path d="M34 58 Q60 52 86 58 L86 63 Q60 57 34 63Z" fill="#5a1b24"/>'+
+   '<path d="M80 54 Q96 30 102 38 Q92 40 84 56Z" fill="#2c2426"/><path d="M84 52 Q94 36 100 38" stroke="#6b5a5c" stroke-width=".8" fill="none"/>'+
+   [0,1,2,3,4,5,6].map(i=>'<circle cx="'+(46+i*4.6)+'" cy="'+(106+Math.abs(i-3)*-1.2+3.6)+'" r="2.1" fill="#ece4d6"/>').join(''),
+ glasses:'<path d="M12 150 Q18 110 60 105 Q102 110 108 150Z" fill="#4a3c2c"/><path d="M12 150 Q18 110 60 105 Q102 110 108 150Z" fill="url(#cloth)" opacity=".45"/>'+
+   '<path d="M48 106 L60 132 L72 106Z" fill="#e7e0d2"/><path d="M57 110 L60 132 L63 110 L60 106Z" fill="#6a2020"/><path d="M38 112 L54 140 L48 108Z M82 112 L66 140 L72 108Z" fill="#33291e"/>'+
+   face('sk',{brow:'#7d766c',bw:2,lip:'#6e3a30',smile:.4,stern:true})+
+   '<path d="M39 64 Q38 48 44 44 L46 62Z M81 64 Q82 48 76 44 L74 62Z" fill="#9b958b"/><path d="M48 50 q12 -6 24 0" stroke="#000" stroke-width=".6" opacity=".25" fill="none"/>'+
+   '<path d="M50 84 Q60 79 70 84 Q66 88 60 86 Q54 88 50 84Z" fill="#5d5750"/>'+
+   '<circle cx="52" cy="68" r="6.2" fill="#cfe0ff" fill-opacity=".08" stroke="#c39a5c" stroke-width="1.4"/><circle cx="68" cy="68" r="6.2" fill="#cfe0ff" fill-opacity=".08" stroke="#c39a5c" stroke-width="1.4"/><path d="M58.2 68 h3.6 M45.8 67 l-5 -1 M74.2 67 l5 -1" stroke="#c39a5c" stroke-width="1.2"/><path d="M48 65 l3 -2" stroke="#fff" stroke-width=".8" opacity=".6"/>',
+ slick:'<path d="M12 150 Q18 110 60 105 Q102 110 108 150Z" fill="url(#cloth)"/><path d="M48 106 L60 140 L72 106Z" fill="#ece6da"/><path d="M40 110 L58 146 L50 108Z M80 110 L62 146 L70 108Z" fill="#141010"/>'+
+   '<path d="M54 110 q-6 6 -4 14 M66 110 q6 6 4 14" stroke="#111" stroke-width="3" fill="none" stroke-linecap="round"/>'+
+   face('sk',{tired:true,brow:'#16100c',lip:'#7d4238',smile:-1})+
+   '<path d="M44 82 Q48 94 60 96 Q72 94 76 82 Q72 92 60 93 Q48 92 44 82Z" fill="#2a1d16" opacity=".35"/>'+
+   '<path d="M38 64 Q36 36 60 34 Q84 36 82 62 Q78 46 62 46 Q46 46 40 60Z" fill="#0e0b0a"/><path d="M48 40 Q62 36 74 42" stroke="#6f6a66" stroke-width="1.4" fill="none" opacity=".7"/>',
+ cap:'<path d="M14 150 Q20 112 60 106 Q100 112 106 150Z" fill="url(#cloth)"/><path d="M44 106 L60 118 L76 106 L72 116 L60 124 L48 116Z" fill="#f0eadf"/>'+
+   '<path d="M37 72 Q34 50 46 42 L44 92 Q36 86 37 72Z M83 72 Q86 50 74 42 L76 92 Q84 86 83 72Z" fill="#7a3a1e"/>'+
+   face('skp',{iris:'#3d5a3a',brow:'#6a3218',bw:1.5,lip:'#a24b48',smile:.8})+
+   '<path d="M40 56 Q42 38 60 36 Q78 38 80 56 Q70 48 60 50 Q50 48 40 56Z" fill="#8a4422"/>'+
+   '<path d="M38 46 q4 -6 8 -2 q4 -6 8 -2 q4 -6 8 -2 q4 -6 8 -2 q4 -6 8 -2 L80 50 Q60 42 40 50Z" fill="#f4efe6"/><path d="M40 49 Q60 42 80 49" stroke="#bdb3a3" stroke-width="1" fill="none"/>',
+ bow:'<path d="M12 150 Q18 110 60 105 Q102 110 108 150Z" fill="url(#cloth)"/><path d="M46 106 L60 140 L74 106Z" fill="#f1ece2"/><path d="M50 116 L60 140 L70 116 Z" fill="#55504b"/>'+
+   '<path d="M51 107 l9 5 9 -5 v9 l-9 -5 -9 5z" fill="#0b0908"/><circle cx="60" cy="111" r="1.6" fill="#0b0908"/>'+
+   face('sk',{brow:'#d8d2c8',bw:2.4,lip:'#6a3a30',smile:-.8,stern:true})+
+   '<path d="M38 70 Q38 52 46 48 L46 80 Q40 78 38 70Z M82 70 Q82 52 74 48 L74 80 Q80 78 82 70Z" fill="#e2ddd4"/>'+
+   '<path d="M47 88 q-2 6 3 9 M73 88 q2 6 -3 9" stroke="#6b4a3a" stroke-width="1" fill="none" opacity=".7"/><path d="M50 44 q10 -4 20 0" stroke="#fff" stroke-width="1.2" opacity=".12" fill="none"/>'
+};
+function portrait(look){return '<svg viewBox="0 0 120 150" aria-hidden="true">'+PDEF+'<rect width="120" height="150" fill="url(#pbg)"/>'+PORTRAIT[look]+'<rect x="1.5" y="1.5" width="117" height="147" fill="none" stroke="#c39a5c" stroke-opacity=".45" stroke-width="3"/></svg>';}
+
+/* ---------------- art: rooms ---------------- */
+function base(c1,c2){return '<defs><linearGradient id="rw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+c1+'"/><stop offset="1" stop-color="'+c2+'"/></linearGradient><radialGradient id="glow" r=".5"><stop offset="0" stop-color="#ffcf7a" stop-opacity=".6"/><stop offset="1" stop-color="#ffcf7a" stop-opacity="0"/></radialGradient><radialGradient id="cold" r=".5"><stop offset="0" stop-color="#9fb4e8" stop-opacity=".35"/><stop offset="1" stop-color="#9fb4e8" stop-opacity="0"/></radialGradient><radialGradient id="vig" r=".72"><stop offset=".5" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".9"/></radialGradient><linearGradient id="fl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#22180f"/><stop offset="1" stop-color="#080605"/></linearGradient><pattern id="rainp" width="12" height="18" patternUnits="userSpaceOnUse"><path d="M10 0 l-3 9" stroke="#8fa0c8" stroke-width=".8" opacity=".5"/></pattern></defs><rect width="400" height="220" fill="url(#rw)"/>';}
+function books(x,y,w,h,rows){let s='<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="#120c08"/>';const cols=['#4a1f1a','#2c3a2a','#3b2e1c','#1f2a3a','#5a4520','#3a1a2c'];const rh=h/rows;
+  for(let r=0;r<rows;r++){let bx=x+3;let k=r*7;while(bx<x+w-6){const bw=4+((k*37)%5);const bh=rh-6-((k*13)%5);s+='<rect x="'+bx+'" y="'+(y+r*rh+rh-2-bh)+'" width="'+bw+'" height="'+bh+'" fill="'+cols[k%6]+'"/>';bx+=bw+1;k++;}
+  s+='<rect x="'+x+'" y="'+(y+(r+1)*rh-2)+'" width="'+w+'" height="2" fill="#2b1d12"/>';}return s;}
+const END='<rect width="400" height="220" fill="url(#vig)"/>';
+const SCENE={
+ study:()=>base('#2b1e16','#160f0b')+'<rect y="150" width="400" height="22" fill="#1a110c"/><rect y="172" width="400" height="48" fill="url(#fl)"/><ellipse cx="215" cy="196" rx="120" ry="14" fill="#3a1414" opacity=".7"/>'+
+   books(10,26,64,132,5)+
+   '<rect x="82" y="96" width="62" height="8" fill="#2e2016"/><rect x="88" y="104" width="50" height="64" fill="#1c130d"/><rect x="96" y="124" width="34" height="44" fill="#050403"/><ellipse cx="113" cy="164" rx="14" ry="4" fill="#b8481c" opacity=".8"/><ellipse cx="113" cy="164" rx="30" ry="14" fill="url(#glow)" opacity=".6"/>'+
+   '<rect x="300" y="28" width="66" height="112" fill="#121827"/><rect x="300" y="28" width="66" height="112" fill="url(#rainp)"/><path d="M333 28 v112 M300 84 h66" stroke="#2a1d14" stroke-width="4"/><rect x="296" y="24" width="74" height="120" fill="none" stroke="#2a1d14" stroke-width="5"/><rect x="292" y="20" width="10" height="132" fill="#3a1418"/><rect x="364" y="20" width="10" height="132" fill="#3a1418"/>'+
+   '<circle cx="174" cy="100" r="70" fill="url(#glow)"/>'+
+   '<rect x="226" y="80" width="26" height="48" rx="4" fill="#24180f"/>'+
+   '<rect x="146" y="124" width="140" height="9" fill="#3d2818"/><rect x="152" y="133" width="128" height="38" fill="#24170e"/><rect x="200" y="146" width="30" height="12" fill="#1b110a" stroke="#4a3220"/><circle cx="215" cy="152" r="1.6" fill="#c39a5c"/>'+
+   '<path d="M170 124 v-22 M162 102 h20 l-5 -12 h-10z" stroke="#4a3a20" stroke-width="2" fill="#2f4a2c"/>'+
+   '<path d="M200 124 Q204 104 222 104 Q238 106 244 124Z" fill="#0b0807"/><circle cx="214" cy="116" r="9" fill="#0b0807"/><path d="M206 120 l-10 4" stroke="#0b0807" stroke-width="5" stroke-linecap="round"/>'+
+   '<rect x="176" y="119" width="9" height="5" fill="#bfc3c8"/><rect x="188" y="121" width="7" height="3" fill="#e9dfcb"/>'+
+   '<path d="M232 122 l8 -3 8 3 v2 l-8 -2 -8 2z" fill="#d8cdb4"/>'+
+   '<path d="M258 112 h8 l-1 12 h-6z" fill="#e9dfcb" opacity=".35"/><path d="M259 118 h6 l-.5 6 h-5z" fill="#b8641c" opacity=".9"/>'+END,
+ library:()=>base('#1f1b15','#0e0c09')+'<rect y="170" width="400" height="50" fill="url(#fl)"/>'+books(0,20,128,150,6)+books(272,20,128,150,6)+
+   '<rect x="176" y="22" width="48" height="60" fill="#101624"/><rect x="176" y="22" width="48" height="60" fill="url(#rainp)"/><path d="M200 22 v60" stroke="#1d1712" stroke-width="3"/><circle cx="200" cy="70" r="70" fill="url(#cold)"/>'+
+   '<rect x="232" y="104" width="44" height="66" fill="#1c1813"/><rect x="226" y="98" width="56" height="7" fill="#2a2218"/><rect x="240" y="124" width="28" height="46" fill="#060505"/><ellipse cx="254" cy="166" rx="10" ry="3" fill="#3a3530"/>'+
+   '<path d="M146 176 v-46 q0 -18 20 -18 h22 q20 0 20 18 v46z" fill="#3a1418"/><path d="M140 150 q0 -10 10 -10 v34 h-10z M206 150 q0 -10 -10 -10 v34 h10z" fill="#4a1a1e"/><rect x="152" y="146" width="44" height="12" rx="3" fill="#521d22"/>'+
+   '<path d="M164 146 l12 -5 12 5 v2 l-12 -4 -12 4z" fill="#d8cdb4"/>'+END,
+ drawing:()=>base('#1b2620','#0c120f')+'<rect y="168" width="400" height="52" fill="url(#fl)"/>'+
+   '<path d="M0 0 h48 q-10 80 4 172 h-52z" fill="#4a1418"/><path d="M400 0 h-48 q10 80 -4 172 h52z" fill="#4a1418"/><path d="M14 0 q-4 90 6 172 M386 0 q4 90 -6 172" stroke="#2a0a0c" stroke-width="3" fill="none"/>'+
+   '<rect x="150" y="30" width="60" height="44" fill="#2a2a20"/><rect x="154" y="34" width="52" height="36" fill="#11160f"/><path d="M164 64 q16 -20 32 0" stroke="#3a4a34" fill="none"/>'+
+   '<path d="M50 120 L60 70 L150 96 L176 120Z" fill="#0a0807"/><path d="M50 120 h126 v18 h-126z" fill="#120d0b"/><path d="M60 138 v32 M164 138 v32 M120 138 v28" stroke="#0a0807" stroke-width="5"/><rect x="62" y="118" width="96" height="5" fill="#e9dfcb" opacity=".8"/><path d="M66 118 v5 M72 118 v5 M78 118 v5 M84 118 v5 M90 118 v5 M96 118 v5 M102 118 v5 M108 118 v5 M114 118 v5 M120 118 v5 M126 118 v5 M132 118 v5 M138 118 v5 M144 118 v5 M150 118 v5" stroke="#111" stroke-width="1.2"/>'+
+   '<rect x="142" y="86" width="2" height="22" fill="#c39a5c"/><rect x="136" y="84" width="14" height="2" fill="#c39a5c"/><rect x="136" y="80" width="2.5" height="4" fill="#efe6d0"/><rect x="147" y="81" width="2.5" height="3" fill="#efe6d0"/><circle cx="143" cy="84" r="40" fill="url(#glow)" opacity=".7"/>'+
+   '<rect x="260" y="124" width="90" height="8" fill="#3a2716"/><rect x="266" y="132" width="78" height="40" fill="#24170e"/><rect x="292" y="116" width="24" height="9" fill="#e9dfcb" transform="rotate(-6 304 120)"/><rect x="330" y="104" width="4" height="20" fill="#c39a5c"/><circle cx="332" cy="104" r="26" fill="url(#glow)" opacity=".45"/>'+END,
+ guest:()=>base('#221a14','#0d0a08')+'<path d="M0 220 L170 120 H230 L400 220Z" fill="url(#fl)"/><path d="M150 220 L188 120 H212 L250 220Z" fill="#4a1418" opacity=".8"/>'+
+   '<path d="M0 0 L170 70 V120 L0 220Z" fill="#1d1510"/><path d="M400 0 L230 70 V120 L400 220Z" fill="#1a130e"/><rect x="170" y="70" width="60" height="50" fill="#0a0807"/>'+
+   '<path d="M40 70 L110 92 V176 L40 196Z" fill="#2c1e14"/><path d="M48 80 L102 96 V170 L48 186Z" fill="#24180f"/><circle cx="98" cy="134" r="1.8" fill="#c39a5c"/>'+
+   '<path d="M360 70 L290 92 V176 L360 196Z" fill="#2c1e14"/><path d="M352 80 L298 96 V170 L352 186Z" fill="#24180f"/><path d="M298 170 L352 186" stroke="#ffcf7a" stroke-width="2" opacity=".75"/><ellipse cx="325" cy="182" rx="26" ry="6" fill="url(#glow)"/>'+
+   '<circle cx="140" cy="70" r="28" fill="url(#glow)"/><rect x="138" y="66" width="4" height="10" fill="#c39a5c"/><circle cx="260" cy="70" r="28" fill="url(#glow)"/><rect x="258" y="66" width="4" height="10" fill="#c39a5c"/>'+
+   '<path d="M150 92 v6" stroke="#c39a5c" stroke-width="2"/><path d="M142 98 h16 l4 34 h-24z" fill="#2c2620"/><path d="M146 98 l4 10 4 -10" stroke="#151210" fill="none"/>'+
+   '<path d="M92 166 h40 l-4 20 h-32z" fill="#1d120a"/><path d="M100 166 q12 -10 24 0" stroke="#5a3a20" stroke-width="3" fill="none"/><rect x="108" y="172" width="8" height="3" fill="#c39a5c"/>'+END,
+ servants:()=>base('#2a2922','#141410')+'<g opacity=".18">'+Array.from({length:10},(_,i)=>'<path d="M0 '+(i*16)+' H400" stroke="#cfc8b4"/>').join('')+Array.from({length:26},(_,i)=>'<path d="M'+(i*16)+' 0 V160" stroke="#cfc8b4"/>').join('')+'</g><rect y="160" width="400" height="60" fill="url(#fl)"/>'+
+   '<circle cx="200" cy="40" r="16" fill="#e9dfcb"/><circle cx="200" cy="40" r="16" fill="none" stroke="#3a2a1a" stroke-width="3"/><path d="M200 40 v-10 M200 40 l7 4" stroke="#111" stroke-width="1.6"/>'+
+   '<rect x="40" y="120" width="80" height="14" fill="#d8d2c4"/><rect x="46" y="134" width="68" height="34" fill="#a8a294"/><path d="M80 120 v-16 h10" stroke="#9a9a9a" stroke-width="3" fill="none"/>'+
+   '<rect x="150" y="128" width="170" height="8" fill="#5a4230"/><path d="M160 136 v34 M310 136 v34" stroke="#3a2a1c" stroke-width="5"/>'+
+   '<ellipse cx="258" cy="126" rx="22" ry="4" fill="#bfc3c8"/><path d="M250 112 h8 l-1 12 h-6z" fill="#e9dfcb" opacity=".45"/><path d="M262 106 q6 0 6 8 v10 h-12 v-10 q0 -8 6 -8z" fill="#7a4a1c" opacity=".7"/>'+
+   '<circle cx="96" cy="118" r="3" fill="none" stroke="#c9ccd2" stroke-width="1.4"/><path d="M96 115 q-6 -6 -10 -2" stroke="#c9ccd2" stroke-width=".8" fill="none"/>'+
+   '<circle cx="180" cy="60" r="60" fill="url(#glow)" opacity=".35"/>'+END
+};
+const HS={body:[214,112],glass:[262,114],pills:[180,118],label:[192,130],hearth:[113,148],diary:[240,120],drawer:[215,152],
+ book:[176,142],libfire:[254,150],piano:[104,110],will:[304,118],bag:[112,174],coat:[150,112],jroom:[325,140],locket:[96,116],tray:[258,118]};
+function sceneSVG(room){
+  const hs=room.items.map(i=>{const [x,y]=HS[i.id];const seen=S.seen[i.id];
+    return '<g class="hs'+(seen?' seen':'')+'" data-i="'+i.id+'" role="button" tabindex="0" aria-label="Examine '+esc(i.name)+'"><circle cx="'+x+'" cy="'+y+'" r="14" fill="transparent"/><circle class="ring" cx="'+x+'" cy="'+y+'" r="7" fill="none" stroke="'+(seen?'#7d6a50':'#e8c27a')+'" stroke-width="1.6"/><circle cx="'+x+'" cy="'+y+'" r="2" fill="'+(seen?'#7d6a50':'#ffe2a8')+'"/></g>';}).join('');
+  return '<svg viewBox="0 0 400 220" role="img" aria-label="'+esc(room.name)+'">'+SCENE[room.id]()+hs+'</svg>';
+}
+
+/* ---------------- rendering ---------------- */
+function hhmm(m){const h=Math.floor(m/60),mm=m%60;return String(h).padStart(2,'0')+':'+String(mm).padStart(2,'0');}
+function drawBar(){
+  $('clock').textContent=hhmm(S.t);$('meter').style.width=Math.min(100,S.t/LIMIT*100)+'%';
+  const l=LIMIT-S.t;$('left').textContent=l>0?'Police in '+Math.floor(l/60)+'h '+String(l%60).padStart(2,'0')+'m':'The police are here';
+}
+function show(title,text,gained){
+  const r=$('read');r.style.display='block';
+  r.innerHTML='<h3>'+esc(title)+'</h3><p>'+esc(text)+'</p>'+(gained.length?'<p class="new">Added to notebook: '+gained.map(esc).join(' · ')+'</p>':'');
+  r.scrollIntoView({block:'nearest',behavior:'smooth'});
+}
+function drawRooms(){
+  const room=ROOMS.find(r=>r.id===S.room);
+  $('roomName').textContent=room.name;$('roomDesc').textContent=room.desc;$('scene').innerHTML=sceneSVG(room);
+  $('chips').innerHTML=ROOMS.map(r=>'<button class="chip'+(r.id===S.room?' on':'')+'" data-r="'+r.id+'">'+esc(r.name.replace('The ',''))+'</button>').join('');
+  $('items').innerHTML=room.items.map(i=>'<button class="item'+(S.seen[i.id]?' seen':'')+'" data-i="'+i.id+'"><b>'+esc(i.name)+'</b><span>'+(S.seen[i.id]?'Examined':'Examine · '+COST+' min')+'</span></button>').join('');
+}
+const fresh=s=>s.q.some(q=>ok(q)&&!S.asked[q.id]&&q.req);
+function drawSus(){
+  $('sgrid').innerHTML=SUS.map(s=>'<button class="sus" data-s="'+s.id+'">'+(fresh(s)?'<i class="dot"></i>':'')+portrait(s.look)+'<b>'+esc(s.name)+'</b><span>'+esc(s.role)+'</span></button>').join('');
+}
+let talking=null;
+function drawTalk(){
+  const s=SUS.find(x=>x.id===talking);if(!s)return;
+  $('talk').innerHTML='<button class="back" id="bBack">← All suspects</button><div class="who">'+portrait(s.look)+'<div><h2 style="margin:0">'+esc(s.name)+'</h2><p>'+esc(s.role)+' · '+esc(s.bio)+'</p></div></div>'+
+   s.q.filter(ok).map(q=>'<button class="qa'+(S.asked[q.id]?' asked':(q.req?' fresh':''))+'" data-q="'+q.id+'"><small>'+(S.asked[q.id]?'Asked':(q.req?'New lead · ':'')+COST+' min')+'</small>'+esc(q.q)+'</button>').join('');
+  $('bBack').onclick=()=>{talking=null;$('talk').style.display='none';$('sList').style.display='block';drawSus();};
+}
+function drawNotes(){
+  const ev=S.found.filter(id=>EV[id]),ts=S.found.filter(id=>TS[id]);
+  $('evList').innerHTML=ev.length?ev.map(id=>'<div class="note"><b>'+esc(EV[id].n)+'</b><p>'+esc(EV[id].d)+'</p></div>').join(''):'<p class="empty">Nothing yet. Search the rooms.</p>';
+  $('tsList').innerHTML=ts.length?ts.map(id=>'<div class="note"><b>'+esc(TS[id].n)+'</b><p>'+esc(TS[id].d)+'</p></div>').join(''):'<p class="empty">No statements yet. Question the household.</p>';
+}
+function opts(el,name,list){$(el).innerHTML=list.map(([v,t])=>'<label class="opt"><input type="radio" name="'+name+'" value="'+v+'">'+esc(t)+'</label>').join('');}
+function drawDots(){
+  const t=document.querySelector('.tab[data-p="pSus"]');t.querySelector('.dot')?.remove();
+  if(SUS.some(fresh))t.insertAdjacentHTML('beforeend','<i class="dot"></i>');
+}
+function drawAll(){drawBar();drawRooms();drawSus();drawNotes();drawDots();if(talking)drawTalk();}
+
+/* ---------------- actions ---------------- */
+function spend(){S.t+=COST;if(S.t>=LIMIT){S.t=LIMIT;S.over=true;}}
+function gain(ids){const g=[];for(const id of ids)if(id&&!has(id)){S.found.push(id);g.push((EV[id]||TS[id]).n);}return g;}
+function examine(id){
+  if(S.over)return forceAccuse();
+  const item=ROOMS.flatMap(r=>r.items).find(i=>i.id===id);
+  let g=[];if(!S.seen[id]){S.seen[id]=true;spend();g=gain([item.ev&&item.ev[0]]);sfxPage();}
+  show(item.name,item.text,g);save();drawAll();if(S.over)setTimeout(forceAccuse,1400);
+}
+function ask(id){
+  if(S.over)return forceAccuse();
+  const s=SUS.find(x=>x.id===talking),q=s.q.find(x=>x.id===id);
+  let g=[];if(!S.asked[id]){S.asked[id]=true;spend();g=gain([q.t&&q.t[0]]);sfxPage();}
+  show(s.name+' — "'+q.q+'"',q.a,g);save();drawAll();if(S.over)setTimeout(forceAccuse,1400);
+}
+function tab(p){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.dataset.p===p));
+  ['pRooms','pSus','pNotes','pAcc'].forEach(id=>$(id).hidden=id!==p);
+  if(p!=='pSus'){talking=null;$('talk').style.display='none';$('sList').style.display='block';}
+  $('read').style.display='none';window.scrollTo({top:0});
+}
+function forceAccuse(){tab('pAcc');$('accSub').textContent='Three o\'clock. Boots on the gravel. The constables are here — you must name the killer now.';}
+
+function verdict(who,how,why){
+  const right=who==='vale'&&how==='capsule'&&why==='council';
+  const keys=KEY.filter(has).length;
+  const rank=right?(keys>=10?'Master Detective':keys>=7?'Chief Inspector':'Lucky Guess'):'Case Unsolved';
+  S.result={right,who,how,why,keys,rank,t:S.t};save();
+  const name=SUS.find(s=>s.id===who).name;
+  const truth='<p><b>The truth.</b> At half past nine Dr. Vale was alone with the pill box. He had filled gelatin capsules with a lethal dose of his own digitalis and slipped them among the real ones. At eleven, as every night, Lord Ashcroft took one. The yellow halos, the sickness, the failing heart — all exactly as Vale\'s own textbook describes, and all easily passed off as natural heart failure.</p>'+
+   '<p>His motive was the letter burning in the grate: Edmund had discovered the forged prescriptions and meant to report him to the Medical Council. Vale\'s "evening in the library" never happened. At five past eleven he slipped back to the study to remove the remaining poisoned capsules — and in his haste, he missed one.</p>';
+  $('end').innerHTML=right?
+   '<span class="stamp" style="color:#c39a5c">CASE CLOSED</span><h2>Dr. Henry Vale</h2><p>You lay the odd capsule on the desk beside the chemist\'s label, the charred letter and the doctor\'s nearly empty bottle. Vale looks at them for a long moment. Then he sits down, very carefully, and asks for a glass of water.</p>'+truth+'<p class="rank">Rank: '+rank+' · Key clues found: '+keys+' of '+KEY.length+' · Time used: '+hhmm(S.t)+'</p>'
+   :'<span class="stamp" style="color:#e07a6a">VERDICT REJECTED</span><h2>'+esc(name)+'?</h2><p>'+(who==='vale'?'You had the right man — but the wrong account of what he did. At the inquest, Dr. Vale\'s lawyer tears your story apart, and he walks free.':'At dawn the Whitby constables lead '+esc(name)+' away. Weeks later the case collapses. Dr. Vale signs the death certificate himself: heart failure.')+'</p>'+truth+'<p class="rank">Key clues found: '+keys+' of '+KEY.length+'</p>';
+  $('end').innerHTML+='<div class="row" style="justify-content:flex-start;margin-top:22px"><button class="btn solid" id="bAgain">Investigate again</button></div>';
+  $('game').style.display='none';$('end').style.display='block';window.scrollTo({top:0});
+  $('bAgain').onclick=()=>{S=blank();save();startGame();};
+}
+
+/* ---------------- flow ---------------- */
+function startGame(){$('title').style.display='none';$('brief').style.display='none';$('end').style.display='none';$('game').style.display='block';
+  opts('oWho','who',WHO);opts('oHow','how',HOW);opts('oWhy','why',WHY);tab('pRooms');drawAll();
+  if(S.result)verdict(S.result.who,S.result.how,S.result.why);else if(S.over)forceAccuse();}
+$('bNew').onclick=()=>{initAudio();S=blank();save();$('title').style.display='none';$('brief').style.display='block';window.scrollTo({top:0});};
+$('bCont').onclick=()=>{initAudio();startGame();};
+$('bStart').onclick=startGame;
+document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>tab(t.dataset.p));
+$('chips').onclick=e=>{const b=e.target.closest('[data-r]');if(b){S.room=b.dataset.r;$('read').style.display='none';save();drawRooms();}};
+$('scene').onclick=e=>{const b=e.target.closest('[data-i]');if(b)examine(b.dataset.i);};
+$('scene').onkeydown=e=>{if((e.key==='Enter'||e.key===' ')&&e.target.dataset&&e.target.dataset.i){e.preventDefault();examine(e.target.dataset.i);}};
+$('items').onclick=e=>{const b=e.target.closest('[data-i]');if(b)examine(b.dataset.i);};
+$('sgrid').onclick=e=>{const b=e.target.closest('[data-s]');if(b){talking=b.dataset.s;$('sList').style.display='none';$('talk').style.display='block';$('read').style.display='none';drawTalk();window.scrollTo({top:0});}};
+$('talk').onclick=e=>{const b=e.target.closest('[data-q]');if(b)ask(b.dataset.q);};
+$('accForm').onsubmit=e=>{e.preventDefault();const f=new FormData(e.target);const who=f.get('who'),how=f.get('how'),why=f.get('why');
+  if(!who||!how||!why){$('accWarn').textContent='Choose a suspect, a method and a motive.';return;}
+  verdict(who,how,why);};
+
+/* ---------------- rain, thunder, sound ---------------- */
+const rc=$('rain'),rx=rc.getContext('2d');let drops=[];const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function size(){rc.width=innerWidth;rc.height=innerHeight;drops=Array.from({length:Math.round(innerWidth/6)},()=>({x:Math.random()*innerWidth,y:Math.random()*innerHeight,v:6+Math.random()*6,l:10+Math.random()*14}));}
+const sizer=new ResizeObserver(size);sizer.observe(document.body);size();
+function rain(){rx.clearRect(0,0,rc.width,rc.height);rx.strokeStyle='rgba(170,180,210,.35)';rx.lineWidth=1;rx.beginPath();
+  for(const d of drops){rx.moveTo(d.x,d.y);rx.lineTo(d.x-2,d.y+d.l);d.y+=d.v;d.x-=0.6;if(d.y>rc.height){d.y=-20;d.x=Math.random()*rc.width;}}
+  rx.stroke();requestAnimationFrame(rain);}
+if(!calm)rain();
+function lightning(){if(calm)return;const f=$('flash'),b=document.getElementById('bolt');
+  f.animate([{opacity:0},{opacity:.35},{opacity:0},{opacity:.2},{opacity:0}],{duration:700});
+  if(b)b.animate([{opacity:0},{opacity:1},{opacity:0}],{duration:400});
+  setTimeout(thunder,600+Math.random()*900);setTimeout(lightning,18000+Math.random()*22000);}
+setTimeout(lightning,5000);
+
+let AC=null,rainGain=null;
+function initAudio(){try{if(AC){AC.resume();return;}AC=new (window.AudioContext||window.webkitAudioContext)();
+  const buf=AC.createBuffer(1,AC.sampleRate*2,AC.sampleRate),d=buf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+  const src=AC.createBufferSource();src.buffer=buf;src.loop=true;const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=1400;
+  rainGain=AC.createGain();rainGain.gain.value=0.035;src.connect(f);f.connect(rainGain);rainGain.connect(AC.destination);src.start();
+  addSoundBtn();}catch(e){AC=null;}}
+function noiseBurst(dur,freq,vol){if(!AC||muted)return;const buf=AC.createBuffer(1,AC.sampleRate*dur,AC.sampleRate),d=buf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*(1-i/d.length);
+  const s=AC.createBufferSource();s.buffer=buf;const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=freq;const g=AC.createGain();g.gain.value=vol;s.connect(f);f.connect(g);g.connect(AC.destination);s.start();}
+function thunder(){noiseBurst(3.5,180,0.5);}
+function sfxPage(){noiseBurst(0.12,2600,0.06);}
+let muted=false;
+function addSoundBtn(){if($('bSnd'))return;const b=document.createElement('button');b.className='snd';b.id='bSnd';b.textContent='Sound on';
+  b.onclick=()=>{muted=!muted;if(rainGain)rainGain.gain.value=muted?0:0.035;b.textContent=muted?'Sound off':'Sound on';};
+  document.querySelector('.bar').appendChild(b);document.querySelector('.bar').style.gridTemplateColumns='auto 1fr auto auto';}
+}
+</script>
+</body>
+</html>
